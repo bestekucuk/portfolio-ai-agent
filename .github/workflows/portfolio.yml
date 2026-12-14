@@ -1,8 +1,5 @@
 name: Portfolio discovery
 on:
-  push:
-    branches: [main]
-    paths: [.github/workflows/portfolio.yml]
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
