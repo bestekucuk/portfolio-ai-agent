@@ -27,13 +27,15 @@ jobs:
               for(const path of ['/portfolio/','/']) {
                 const page = await browser.newPage({viewport:{width:path==='/'?1280:390,height:850}})
                 page.on('pageerror',e=>console.log(e.message))
+                page.on('requestfailed',r=>console.log('Failed',r.url().slice(0,130)))
                 let loaded = false
                 page.on('response',r=>{if(r.url().endsWith('/feed.json') && r.ok()) loaded=true})
                 const url='https://bestekucuk.github.io'+path+'?check='+Date.now()
-                for(let attempt=0;attempt<8;attempt++){
-                  await page.goto(url,{waitUntil:'domcontentloaded'})
+                for(let attempt=0;attempt<3;attempt++){
+                  const res=await page.goto(url+attempt,{waitUntil:'domcontentloaded'})
+                  console.log(res.status(),page.url(),await page.title(),await page.locator('script').evaluateAll(nodes=>nodes.map(n=>n.src)))
                   if(await page.locator('script[src*="cards.js"]').count()) break
-                  await page.waitForTimeout(12000)
+                  await page.waitForTimeout(3000)
                 }
                 const rows=page.locator('#labrows tr, #ai-lab tbody tr').filter({hasText:'Portfolio AI Agent'})
                 await rows.first().waitFor({state:'attached',timeout:12000})
