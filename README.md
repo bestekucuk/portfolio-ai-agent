@@ -1,8 +1,41 @@
 # Portfolio AI Agent
 
-Find out which GitHub projects have changed since your last portfolio review. One GitHub Actions workflow checks all public repositories owned by the account that hosts this project. New repositories appear automatically, and you can write each README in your own style.
+I write each project README for developers. This agent turns it into a shorter story for visitors to my [pixel portfolio](https://bestekucuk.github.io/portfolio/) and [desktop portfolio](https://bestekucuk.github.io/).
 
-**Daily discovery and card drafts.** The first scan records a baseline without calling Copilot. Later scans, including manual runs, request a draft only for new or changed public projects that pass the review filter. These requests can consume Copilot credits. The workflow never publishes to your site.
+**Discovery runs daily. Publishing is my decision.** A green scan means the workflow finished. To see whether Copilot wrote anything, read **Drafts updated** in the run summary. To see what visitors can read, open [feed.json](feed.json).
+
+## Follow one project
+
+Suppose I add a feature to a public project and explain it in its README. The next scan notices a push. Copilot drafts a card, Python checks it, and I review it before it reaches either page. The first Portfolio AI Agent card was written by hand to connect and test both views.
+
+```mermaid
+flowchart TD
+    A[Daily or manual scan] --> B{Eligible change?}
+    B -->|No| C[Save inventory and stop]
+    B -->|Yes| D[Copilot reads README and AGENT.md]
+    D --> E{Python validates card}
+    E -->|Failed| F[review.json]
+    E -->|Passed| G[cards.json in Actions artifact]
+    G --> H{Approve this version?}
+    H -->|Wait| I[Keep current site]
+    H -->|Publish reviewed card| J[feed.json on main]
+    J --> K[Projects]
+    J --> L[AI Lab]
+```
+
+## My morning checklist
+
+1. Open [Portfolio discovery](https://github.com/bestekucuk/portfolio-ai-agent/actions/workflows/portfolio.yml). Choose a successful run. For a fresh check, click **Run workflow** and leave the full scan box unchecked.
+2. Download **portfolio-inventory** under **Artifacts** and unzip it. Find the repository name in `inventory.json`. Use its numeric key to find the draft in `cards.json`. Check its description, evidence, stack, walkthrough and sections. If the name appears in `review.json`, fix the source and scan again.
+3. Copy the number after `/actions/runs/` in that run's URL. This identifies the exact snapshot you reviewed. Artifacts expire after 30 days.
+4. Open [Publish reviewed card](https://github.com/bestekucuk/portfolio-ai-agent/actions/workflows/publish.yml) → **Run workflow** on **main**. Enter the exact repository name, for example `portfolio-ai-agent`, and the run number from step 3. Choose **publish**. Publish one card at a time, waiting for each run to finish.
+5. Check [the public feed](feed.json), then reopen the site. GitHub may cache the previous version for a few minutes. Only the suggested public sections receive the card. Neither scores nor evidence are exported.
+
+**Want to wait?** Do nothing. Drafts stay pending in their original snapshots. The feed is the record of published cards. Publishing an older snapshot can replace newer text.
+
+**Want to remove a card?** Choose **remove** with its exact repository name and leave the run number blank. Do this when retiring, hiding, renaming or making a project private. Discovery does not retract previous publications. Removing a feed entry leaves hand-written HTML intact. Both pages keep a bundled copy of the first agent card for network failures.
+
+**Want to check the connection?** Run [Check live portfolio](https://github.com/bestekucuk/portfolio-ai-agent/actions/workflows/check-site.yml). It expects the original agent card and four steps. It checks the live feed, both layouts, mobile interaction and fallback without asking Copilot for a draft.
 
 ## Run a scan
 
@@ -45,7 +78,7 @@ Copilot estimates technical depth (25), problem solved (20), originality (15), b
 
 AI products can enter AI Lab at any score. The `portfolio-ai` topic adds AI Lab and `portfolio-featured` forces featured placement. Either opts a review-only repository into analysis. `portfolio-hidden` takes priority and skips drafting. Public metadata still appears in the inventory.
 
-Review up to six names in `shortlist.json`, with manual featured choices first. Check `review.json` for failures and verify the evidence in `cards.json`. All cards are pending manual approval. Reports in a public repository are not private. Nothing is published to the portfolio.
+Review up to six names in `shortlist.json`, with manual featured choices first. Check `review.json` for failures and verify the evidence in `cards.json`. All cards are pending manual approval. Reports in a public repository are not private. Discovery alone leaves the live feed unchanged.
 
 ## Review Copilot drafts
 
@@ -79,7 +112,7 @@ python3 -m unittest -v
 ## Roadmap
 
 - Include relevant code changes alongside README evidence.
-- Preview updates to Projects and AI Lab while preserving manually planned entries.
+- Preview a side-by-side comparison before approval.
 
 ## License
 
