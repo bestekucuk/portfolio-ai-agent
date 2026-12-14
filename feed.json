@@ -1,0 +1,29 @@
+{
+  "portfolio-ai-agent": {
+    "name": "Portfolio AI Agent",
+    "description": "I wanted to keep detailed READMEs without rewriting every change for my portfolio. This agent turns repository updates into short project cards I can review.",
+    "status": "building",
+    "date": "Dec 2026",
+    "sections": [
+      "Projects",
+      "AI Lab"
+    ],
+    "stack": [
+      "Python",
+      "GitHub Actions",
+      "Copilot CLI"
+    ],
+    "features": [
+      "A daily scan compares public repositories with the previous inventory.",
+      "Only eligible changes need a new draft during a regular scan.",
+      "I choose which drafts appear on the site."
+    ],
+    "architecture": [
+      "Discover — Compare public repository metadata with the last successful scan.",
+      "Draft — Send the README and editorial rules to Copilot CLI.",
+      "Validate — Check the card structure and calculate its score in Python.",
+      "Publish — Add an approved card to the feed shared by Projects and AI Lab."
+    ],
+    "roadmap": []
+  }
+}
