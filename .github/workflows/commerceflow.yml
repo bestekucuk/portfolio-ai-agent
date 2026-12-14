@@ -1,0 +1,43 @@
+name: CommerceFlow check
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Monday 09:17 in Türkiye
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commerceflow-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: last-sha
+          key: commerce-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: commerce-v1-
+      - name: Compare CommerceFlow main with the previous check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          current=$(gh api repos/bestekucuk/CommerceFlow/commits/main --jq .sha)
+          [[ "$current" =~ ^[0-9a-f]{40}$ ]]
+          if [[ ! -s last-sha ]]; then
+            result="Baseline recorded (first check or cache expired)"
+          elif [[ "$(cat last-sha)" == "$current" ]]; then
+            result="No changes"
+          else
+            result="New revision detected"
+          fi
+          echo "$result — [CommerceFlow](https://github.com/bestekucuk/CommerceFlow/commit/$current)" >> "$GITHUB_STEP_SUMMARY"
+          echo "$current" > last-sha
+      - uses: actions/cache/save@v4
+        with:
+          path: last-sha
+          key: commerce-v1-${{ github.run_id }}-${{ github.run_attempt }}
