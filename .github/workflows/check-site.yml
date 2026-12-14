@@ -1,0 +1,58 @@
+name: Check live portfolio
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-site.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest -v
+      - run: npm install --no-save --ignore-scripts playwright-core@1.55.0
+      - name: Verify live feed, mobile walkthrough and offline fallback
+        run: |
+          node <<'JS'
+          const {chromium} = require('playwright-core')
+          const assert = require('node:assert/strict')
+          ;(async()=>{
+            const browser = await chromium.launch({channel:'chrome'})
+            try {
+              for(const path of ['/portfolio/','/']) {
+                const page = await browser.newPage({viewport:{width:path==='/'?1280:390,height:850}})
+                page.on('pageerror',e=>console.log(e.message))
+                let loaded = false
+                page.on('response',r=>{if(r.url().endsWith('/feed.json') && r.ok()) loaded=true})
+                const url='https://bestekucuk.github.io'+path+'?check='+Date.now()
+                for(let attempt=0;attempt<8;attempt++){
+                  await page.goto(url,{waitUntil:'domcontentloaded'})
+                  if(await page.locator('script[src*="cards.js"]').count()) break
+                  await page.waitForTimeout(12000)
+                }
+                const rows=page.locator('#labrows tr, #ai-lab tbody tr').filter({hasText:'Portfolio AI Agent'})
+                await rows.first().waitFor({state:'attached',timeout:12000})
+                assert.equal(await rows.count(),1)
+                assert.ok(loaded,'Expected live feed')
+                console.log(path,'Live feed and AI Lab verified')
+                if(path==='/portfolio/'){
+                  await page.evaluate(()=>{document.querySelector('#projects').hidden=false;document.querySelector('#panel').showModal()})
+                  await page.locator('.works .card').filter({hasText:'Portfolio AI Agent'}).click({timeout:5000})
+                  await page.locator('dialog.work[open] .flow button').last().click({timeout:5000})
+                  assert.match(await page.locator('dialog.work[open] output').innerText(),/4 \/ 4/)
+                  console.log('Mobile walkthrough verified')
+                } else assert.equal(await page.locator('.proj h3').filter({hasText:'Portfolio AI Agent'}).count(),1)
+                await page.route('**/feed.json',r=>r.abort())
+                await page.reload({waitUntil:'domcontentloaded'})
+                await rows.first().waitFor({state:'attached',timeout:10000})
+                console.log(path,'Fallback verified')
+                await page.close()
+              }
+            } finally {await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1})
+          JS
