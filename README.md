@@ -2,17 +2,23 @@
 
 Find out which GitHub projects have changed since your last portfolio review. One GitHub Actions workflow checks all public repositories owned by the account that hosts this project. New repositories appear automatically, and you can write each README in your own style.
 
-**Current stage — repository discovery.** The workflow suggests where projects might belong and produces a report. It does not call Copilot, spend AI credits, or publish changes to your website.
+**Daily discovery and card drafts.** The first scan records a baseline without calling Copilot. Later scans, including manual runs, request a draft only for new or changed public projects that pass the review filter. These requests can consume Copilot credits. The workflow never publishes to your site.
 
 ## Run a scan
 
-The workflow runs every Monday at 06:17 UTC (09:17 in Türkiye). To check sooner, open **Actions → Portfolio discovery → Run workflow**, keep the default branch selected, and start the run.
+The workflow runs every day at 06:17 UTC (09:17 in Türkiye). To check sooner, open **Actions → Portfolio discovery → Run workflow**, keep the default branch selected, and start the run.
 
 1. Open the completed run and read the summary.
 2. Download **portfolio-inventory** from the artifacts section for the full results.
 3. Open `inventory.json` for the current list or `changes.json` for the differences.
 
 The first scan establishes a baseline. If the previous report has expired or been deleted, the next scan starts a fresh baseline. Reports are retained for up to 30 days.
+
+## Review Copilot drafts
+
+Open `cards.json` in the artifact. Each entry uses the same repository ID as the inventory. [agent.py](agent.py) gives Copilot CLI the repository metadata, up to 12,000 characters of the default branch README, and the [curation rules](AGENT.md). It validates the response structure and uses [preview.py](preview.py) to suggest sections. Check the evidence before publishing. A push triggers a fresh README review even when only code changed. Code diffs are outside this version.
+
+The workflow uses the built-in GitHub token with Copilot request permission. Your account needs Copilot CLI access. Missing READMEs and failed drafts appear in `review.json`. An older card may remain until the next repository change. Unchanged failures are not retried automatically.
 
 ## Read the report
 
@@ -35,12 +41,11 @@ python3 preview.py
 python3 -m unittest -v
 ```
 
-[discover.py](discover.py) builds the inventory. [preview.py](preview.py) demonstrates how a future AI classification would map to portfolio sections. The two steps are currently independent.
+[discover.py](discover.py) compares inventories. [test_agent.py](test_agent.py) checks eligibility and output validation without spending credits.
 
 ## Roadmap
 
-- Give Copilot CLI the [curation rules](AGENT.md) and relevant documentation from changed repositories.
-- Validate each proposed card against the source material and separate shipped features from planned work.
+- Include relevant code changes alongside README evidence.
 - Preview updates to Projects and AI Lab while preserving manually planned entries.
 
 ## License
