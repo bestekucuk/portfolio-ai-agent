@@ -1,0 +1,38 @@
+name: Verify Copilot CLI
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/check-cli.yml]
+permissions:
+  contents: read
+  copilot-requests: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: npm install -g @github/copilot && copilot --version
+      - name: Check one real draft
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import agent, os, subprocess, json
+          item = dict(full_name=os.environ['GITHUB_REPOSITORY'], topics=[])
+          try:
+              card = agent.draft(item)
+          except subprocess.CalledProcessError as err:
+              msg = err.stderr.decode(errors="replace").lower()
+              print("CLI exit",err.returncode, [x for x in ("unauthorized","authentication","permission","forbidden","quota","credits","invalid","401","403","429","not found","policy","rate limit") if x in msg])
+              raise SystemExit(1)
+          except ValueError as err:
+              print("Validation:", str(err)[:100])
+              raise SystemExit(1)
+          print("VERIFIED one validated card", card["total"])
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              print("Copilot CLI returned one valid card for the agent repository. No publication.", file=out)
+          PY
