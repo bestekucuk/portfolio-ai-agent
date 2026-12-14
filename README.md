@@ -14,6 +14,22 @@ The workflow runs every day at 06:17 UTC (09:17 in Türkiye). To check sooner, o
 
 The first scan establishes a baseline. If the previous report has expired or been deleted, the next scan starts a fresh baseline. Reports are retained for up to 30 days.
 
+## How Copilot CLI runs
+
+GitHub Actions runs the [workflow](.github/workflows/portfolio.yml) on a temporary Ubuntu runner. No local Copilot installation is required.
+
+1. Python compares the current public inventory with the previous successful scan. If there are no eligible changes, it skips the CLI installation and model calls.
+2. For eligible changes, the runner installs Copilot CLI with `npm install -g @github/copilot`. The built-in workflow token uses the `copilot-requests: write` permission. No separate OpenAI key is required.
+3. GitHub CLI (`gh api`) downloads each selected README. Python reads [AGENT.md](AGENT.md) as instructions and appends repository metadata and the first 12,000 README characters as data.
+4. Python runs `copilot -p "<prompt>" -s` once per readable README. The prompt is passed directly as an argument. The CLI returns its final answer without an interactive chat.
+5. Python validates the JSON, totals the scores and applies placement rules. The workflow saves the drafts as an artifact for human review.
+
+### Verify a real response
+
+Open the run summary and look for **Drafts updated**. A positive count means at least one new Copilot response passed validation. A green workflow alone does not establish this. **Need review** counts failed drafts, including missing READMEs that prevented a CLI request. Download the artifact to inspect the results.
+
+For a small test, update the description of one eligible public repository after a baseline scan. Run the workflow with the full scan unchecked. Other eligible changes since the last scan will also be processed. If no repositories changed, expect zero updated drafts.
+
 ## Score the existing portfolio
 
 For the initial review, choose **Run workflow** and enable **Score all eligible repositories once**. This can use Copilot credits for every eligible repository. Leave it unchecked for daily or manual incremental scans. Checking it again repeats the full analysis.
