@@ -1,12 +1,13 @@
 name: Portfolio discovery
 on:
   schedule:
-    - cron: '17 6 * * 1'
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
+  copilot-requests: write
 
 concurrency:
   group: portfolio-discovery
@@ -16,7 +17,7 @@ jobs:
   discover:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -35,12 +36,23 @@ jobs:
             fi
           fi
       - run: python3 discover.py
+      - name: Install Copilot CLI only for eligible changes
+        run: |
+          if [[ -f previous/inventory.json ]] && jq -e 'any(.[]; (.[0]=="New" or .[0]=="Updated") and .[1].candidate!="Review")' changes.json >/dev/null; then
+            npm install -g @github/copilot
+          fi
+      - name: Draft changed cards
+        run: python3 agent.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
         with:
           name: portfolio-inventory
           path: |
             inventory.json
             changes.json
+            cards.json
+            review.json
           overwrite: true
           if-no-files-found: error
           retention-days: 30
