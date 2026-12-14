@@ -1,0 +1,46 @@
+name: Portfolio discovery
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: portfolio-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest -v
+      - name: Restore last successful inventory
+        run: |
+          id=$(gh run list --workflow portfolio.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -n "$id" ]]; then
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" --jq '[.artifacts[] | select(.name=="portfolio-inventory" and .expired==false)] | length')
+            if [[ "$count" -gt 0 ]]; then
+              gh run download "$id" --name portfolio-inventory --dir previous
+              test -s previous/inventory.json
+            fi
+          fi
+      - run: python3 discover.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-inventory
+          path: |
+            inventory.json
+            changes.json
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
