@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
+    inputs:
+      initial_scan:
+        description: "Score all eligible repositories once (uses Copilot credits)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,8 +22,9 @@ jobs:
   discover:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     env:
+      INITIAL_SCAN: "${{ inputs.initial_scan || false }}"
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +44,7 @@ jobs:
       - run: python3 discover.py
       - name: Install Copilot CLI only for eligible changes
         run: |
-          if [[ -f previous/inventory.json ]] && jq -e 'any(.[]; (.[0]=="New" or .[0]=="Updated") and .[1].candidate!="Review")' changes.json >/dev/null; then
+          if python3 -c 'import agent, json, os, pathlib; p=pathlib.Path("previous/inventory.json"); raise SystemExit(0 if agent.targets(json.load(open("inventory.json")),json.loads(p.read_text()) if p.exists() else None,os.getenv("INITIAL_SCAN")=="true") else 1)'; then
             npm install -g @github/copilot
           fi
       - name: Draft changed cards
@@ -52,6 +58,7 @@ jobs:
             inventory.json
             changes.json
             cards.json
+            shortlist.json
             review.json
           overwrite: true
           if-no-files-found: error
