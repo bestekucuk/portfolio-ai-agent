@@ -14,13 +14,30 @@ The workflow runs every day at 06:17 UTC (09:17 in Türkiye). To check sooner, o
 
 The first scan establishes a baseline. If the previous report has expired or been deleted, the next scan starts a fresh baseline. Reports are retained for up to 30 days.
 
+## Score the existing portfolio
+
+For the initial review, choose **Run workflow** and enable **Score all eligible repositories once**. This can use Copilot credits for every eligible repository. Leave it unchecked for daily or manual incremental scans. Checking it again repeats the full analysis.
+
+Copilot estimates technical depth (25), problem solved (20), originality (15), backend or AI relevance (15), documented quality (10), documentation (10) and recency (5). Python validates and totals the scores. These estimates reflect README evidence and metadata, not a code audit.
+
+| Score | Suggested placement |
+| --- | --- |
+| 85–100 | Featured Projects |
+| 70–84 | Projects |
+| 50–69 | Review |
+| 0–49 | No main portfolio placement |
+
+AI products can enter AI Lab at any score. The `portfolio-ai` topic adds AI Lab and `portfolio-featured` forces featured placement. Either opts a review-only repository into analysis. `portfolio-hidden` takes priority and skips drafting. Public metadata still appears in the inventory.
+
+Review up to six names in `shortlist.json`, with manual featured choices first. Check `review.json` for failures and verify the evidence in `cards.json`. All cards are pending manual approval. Reports in a public repository are not private. Nothing is published to the portfolio.
+
 ## Review Copilot drafts
 
-Open `cards.json` in the artifact. Each entry uses the same repository ID as the inventory. [agent.py](agent.py) gives Copilot CLI the repository metadata, up to 12,000 characters of the default branch README, and the [curation rules](AGENT.md). It validates the response structure and uses [preview.py](preview.py) to suggest sections. Check the evidence before publishing. A push triggers a fresh README review even when only code changed. Code diffs are outside this version.
+Open `cards.json` in the artifact. Each entry uses the same repository ID as the inventory. [agent.py](agent.py) gives Copilot CLI the repository metadata, up to 12,000 characters of the default branch README, and the [curation rules](AGENT.md). It validates the response structure and uses the scoring rules above to suggest sections. Check the evidence before publishing. A push triggers a fresh README review even when only code changed. Code diffs are outside this version.
 
 The workflow uses the built-in GitHub token with Copilot request permission. Your account needs Copilot CLI access. Missing READMEs and failed drafts appear in `review.json`. An older card may remain until the next repository change. Unchanged failures are not retried automatically.
 
-## Read the report
+## Read the discovery report (before scoring)
 
 Each repository has a stable GitHub ID, so a rename counts as an update. The scan compares push timestamps, descriptions, topics, default branch names, and archive and fork status. A push may affect any branch. A repository that disappears from the public list is marked **No longer listed**.
 
