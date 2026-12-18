@@ -1,6 +1,31 @@
 # Portfolio AI Agent
 
-I write each project README for developers. This agent turns it into a shorter story for visitors to my [pixel portfolio](https://bestekucuk.dev/).
+![Public READMEs to Reviewed cards](docs/project-cover.svg)
+
+![Python](https://img.shields.io/badge/Python-e1d5f5?style=flat) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-e1d5f5?style=flat) ![Copilot CLI](https://img.shields.io/badge/Copilot_CLI-e1d5f5?style=flat)
+
+A repository README explains how to run a project. A portfolio visitor wants to know what it does and why it matters. This agent drafts a shorter version from public evidence and keeps publication under manual control.
+
+[Live portfolio](https://bestekucuk.dev/) · [Published cards](feed.json) · [Curation rules](AGENT.md) · [Actions](https://github.com/bestekucuk/portfolio-ai-agent/actions)
+
+## Quick start
+
+From the repository root with Python 3.10 or newer, preview the routing decisions and run the tests locally.
+
+```sh
+python3 preview.py
+python3 -m unittest -v
+```
+
+For one real model call, open **Actions → Live Copilot draft → Run workflow** on the default branch. This uses Copilot credits and validates one pending draft without changing the published feed.
+
+## Design decisions
+
+| Decision | Why it matters |
+| --- | --- |
+| Keep [scoring rules](AGENT.md) separate from [validation](agent.py) | Python checks the response and computes the destinations. |
+| Store drafts as workflow artifacts | A reviewer can select a specific run before publishing. |
+| Keep [publication](publish.py) separate from discovery | A failed refresh can drop a stale draft without removing a live card. |
 
 **Discovery runs daily. Publishing is my decision.** A green scan means the workflow finished. To see whether Copilot wrote anything, read **Drafts updated** in the run summary. To see what visitors can read, open [feed.json](feed.json).
 
