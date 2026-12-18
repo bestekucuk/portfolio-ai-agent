@@ -1,0 +1,36 @@
+name: Live Copilot draft
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/live-copilot.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-draft:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      copilot-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest -v
+      - run: npm install -g @github/copilot
+      - name: Validate one live draft without publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import agent
+          card = agent.draft(dict(full_name=os.environ["GITHUB_REPOSITORY"], topics=[]))
+          assert card["approval"] == "pending"
+          print("Validated live draft. Score:", card["total"], "Sections:", card["sections"])
+          PY
