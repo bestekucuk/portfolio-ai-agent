@@ -100,6 +100,7 @@ def main():
         try:
             cards[key] = draft(current[key])
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            cards.pop(key, None)
             errors[current[key]["full_name"]] = type(exc).__name__
             print("::warning::Draft unavailable. Check review.json in the artifact.")
     ranked = sorted((k for k in cards if current[k]["full_name"] not in errors
