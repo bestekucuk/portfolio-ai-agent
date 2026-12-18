@@ -1,12 +1,12 @@
 # Portfolio AI Agent
 
-I write each project README for developers. This agent turns it into a shorter story for visitors to my [pixel portfolio](https://bestekucuk.github.io/portfolio/) and [desktop portfolio](https://bestekucuk.github.io/).
+I write each project README for developers. This agent turns it into a shorter story for visitors to my [pixel portfolio](https://bestekucuk.dev/).
 
 **Discovery runs daily. Publishing is my decision.** A green scan means the workflow finished. To see whether Copilot wrote anything, read **Drafts updated** in the run summary. To see what visitors can read, open [feed.json](feed.json).
 
 ## Follow one project
 
-Suppose I add a feature to a public project and explain it in its README. The next scan notices a push. Copilot drafts a card, Python checks it, and I review it before it reaches either page. The first Portfolio AI Agent card was written by hand to connect and test both views.
+Suppose I add a feature to a public project and explain it in its README. The next scan notices a push. Copilot drafts a card, Python checks it, and I review it before it reaches the site. The first Portfolio AI Agent card was written by hand to connect and test the page.
 
 ```mermaid
 flowchart TD
@@ -33,9 +33,9 @@ flowchart TD
 
 **Want to wait?** Do nothing. Drafts stay pending in their original snapshots. The feed is the record of published cards. Publishing an older snapshot can replace newer text.
 
-**Want to remove a card?** Choose **remove** with its exact repository name and leave the run number blank. Do this when retiring, hiding, renaming or making a project private. Discovery does not retract previous publications. Removing a feed entry leaves hand-written HTML intact. Both pages keep a bundled copy of the first agent card for network failures.
+**Want to remove a card?** Choose **remove** with its exact repository name and leave the run number blank. Do this when retiring, hiding, renaming or making a project private. Discovery does not retract previous publications. Removing a feed entry leaves the site’s hand-written projects intact. The site keeps a bundled copy of the first agent card for network failures.
 
-**Want to check the connection?** Run [Check live portfolio](https://github.com/bestekucuk/portfolio-ai-agent/actions/workflows/check-site.yml). It expects the original agent card and four steps. It checks the live feed, both layouts, mobile interaction and fallback without asking Copilot for a draft.
+**Want to check the connection?** Run [Check live portfolio](https://github.com/bestekucuk/portfolio-ai-agent/actions/workflows/check-site.yml). It expects the original agent card and four steps. It checks the live feed, desktop and mobile interaction, the old `/portfolio/` redirect and fallback without asking Copilot for a draft.
 
 ## Run a scan
 

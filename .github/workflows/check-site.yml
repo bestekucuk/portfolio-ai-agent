@@ -24,34 +24,30 @@ jobs:
           ;(async()=>{
             const browser = await chromium.launch({channel:'chrome'})
             try {
-              for(const path of ['/portfolio/','/']) {
-                const page = await browser.newPage({viewport:{width:path==='/'?1280:390,height:850}})
-                page.on('pageerror',e=>console.log(e.message))
+              // /portfolio/ is the old address and should end up on the home page.
+              for(const [path,width] of [['/',1280],['/portfolio/',390]]) {
+                const page = await browser.newPage({viewport:{width,height:850}})
+                page.on('pageerror',e=>{console.log(e.message);process.exitCode=1})
                 page.on('requestfailed',r=>console.log('Failed',r.url().slice(0,130)))
-                let loaded = false
-                page.on('response',r=>{if(r.url().endsWith('/feed.json') && r.ok()) loaded=true})
-                const url='https://bestekucuk.github.io'+path+'?check='+Date.now()
-                for(let attempt=0;attempt<3;attempt++){
-                  const res=await page.goto(url+attempt,{waitUntil:'domcontentloaded'})
-                  console.log(res.status(),page.url(),await page.title(),await page.locator('script').evaluateAll(nodes=>nodes.map(n=>n.src)))
-                  if(await page.locator('script[src*="cards.js"]').count()) break
-                  await page.waitForTimeout(3000)
-                }
-                const rows=page.locator('#labrows tr, #ai-lab tbody tr').filter({hasText:'Portfolio AI Agent'})
-                await rows.first().waitFor({state:'attached',timeout:12000})
-                assert.equal(await rows.count(),1)
-                assert.ok(loaded,'Expected live feed')
-                console.log(path,'Live feed and AI Lab verified')
-                if(path==='/portfolio/'){
-                  await page.evaluate(()=>{document.querySelector('#projects').hidden=false;document.querySelector('#panel').showModal()})
-                  await page.locator('.works .card').filter({hasText:'Portfolio AI Agent'}).click({timeout:5000})
-                  await page.locator('dialog.work[open] .flow button').last().click({timeout:5000})
-                  assert.match(await page.locator('dialog.work[open] output').innerText(),/4 \/ 4/)
-                  console.log('Mobile walkthrough verified')
-                } else assert.equal(await page.locator('.proj h3').filter({hasText:'Portfolio AI Agent'}).count(),1)
+                const card=page.locator('.works .card').filter({hasText:'Portfolio AI Agent'})
+                const row=page.locator('#ai-lab tbody tr').filter({hasText:'Portfolio AI Agent'})
+                const feed=page.waitForResponse(r=>r.url().endsWith('/feed.json') && r.ok(),{timeout:20000})
+                await page.goto('https://bestekucuk.dev'+path+'?check='+Date.now(),{waitUntil:'domcontentloaded'})
+                await feed
+                assert.equal(new URL(page.url()).pathname,'/')
+                await row.first().waitFor({state:'attached',timeout:12000})
+                assert.equal(await row.count(),1)
+                assert.equal(await card.count(),1)
+                console.log(path,'Live feed, Projects and AI Lab verified')
+                await page.locator('#menu button').filter({hasText:'Projects'}).click({timeout:5000})
+                await card.click({timeout:5000})
+                await page.locator('#project[open] .flow button').last().click({timeout:5000})
+                assert.match(await page.locator('#project[open] output').innerText(),/4 \/ 4/)
+                console.log(width+'px','Walkthrough verified')
                 await page.route('**/feed.json',r=>r.abort())
                 await page.reload({waitUntil:'domcontentloaded'})
-                await rows.first().waitFor({state:'attached',timeout:10000})
+                await row.first().waitFor({state:'attached',timeout:10000})
+                assert.equal(await card.count(),1)
                 console.log(path,'Fallback verified')
                 await page.close()
               }
