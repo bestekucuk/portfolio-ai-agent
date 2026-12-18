@@ -84,7 +84,7 @@ Review up to six names in `shortlist.json`, with manual featured choices first. 
 
 Open `cards.json` in the artifact. Each entry uses the same repository ID as the inventory. [agent.py](agent.py) gives Copilot CLI the repository metadata, up to 12,000 characters of the default branch README, and the [curation rules](AGENT.md). It validates the response structure and uses the scoring rules above to suggest sections. Check the evidence before publishing. A push triggers a fresh README review even when only code changed. Code diffs are outside this version.
 
-The workflow uses the built-in GitHub token with Copilot request permission. Your account needs Copilot CLI access. Missing READMEs and failed drafts appear in `review.json`. An older card may remain until the next repository change. Unchanged failures are not retried automatically.
+The workflow uses the built-in GitHub token with Copilot request permission. Your account needs Copilot CLI access. Missing READMEs and failed drafts appear in `review.json`. A failed refresh drops the outdated draft from the new snapshot. Published cards stay live. After changing AGENT.md, run a full scan to refresh unchanged repositories. Unchanged failures are not retried automatically.
 
 ## Read the discovery report (before scoring)
 
