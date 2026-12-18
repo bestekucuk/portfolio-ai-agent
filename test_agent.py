@@ -1,5 +1,11 @@
 import json
 import unittest
+import os
+import re
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+import agent
 from agent import targets, validate, route, LIMITS
 
 
@@ -37,3 +43,30 @@ class AgentTest(unittest.TestCase):
         rows = {"a": dict(candidate="Projects"), "b": dict(candidate="Projects", topics=["portfolio-hidden"])}
         self.assertEqual(targets(rows, rows, True), ["a"])
         self.assertEqual(targets(rows, rows), [])
+
+
+    def test_markdown_score_limits(self):
+        rules = Path("AGENT.md").read_text(encoding="utf-8")
+        limits = re.findall(r"^- (\w+) \((\d+)\)", rules, re.MULTILINE)
+        self.assertCountEqual([(key, int(cap)) for key, cap in limits], LIMITS.items())
+
+    def test_failed_refresh_cannot_resurface(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(
+                os.environ, INITIAL_SCAN="false", GITHUB_STEP_SUMMARY="summary"):
+            original = Path.cwd()
+            try:
+                os.chdir(folder)
+                old = Path("previous")
+                old.mkdir()
+                old.joinpath("inventory.json").write_text('{"1": {}}')
+                old.joinpath("cards.json").write_text(
+                    '{"1": {"total": 90, "sections": ["Featured Projects"]}}')
+                Path("inventory.json").write_text(
+                    '{"1": {"candidate": "Projects", "full_name": "owner/demo"}}')
+                with patch.object(agent, "draft", side_effect=ValueError):
+                    agent.main()
+                self.assertIn("owner/demo", json.loads(Path("review.json").read_text()))
+                self.assertEqual(json.loads(Path("cards.json").read_text()), {})
+                self.assertEqual(json.loads(Path("shortlist.json").read_text()), [])
+            finally:
+                os.chdir(original)
